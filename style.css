@@ -1,0 +1,41 @@
+body {
+  font-family: Arial, sans-serif;
+  background: url('vaisseau.jpg') no-repeat center center fixed;
+  background-size: cover;
+  color: #FFF;
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+
+table {
+  border-collapse: collapse;
+  margin: 20px auto;
+  background-color: rgba(0,0,50,0.7); /* semi-transparent pour voir l'image derrière */
+  color: #FFF;
+  min-width: 600px;
+}
+th, td {
+  border: 1px solid #00BFFF;
+  padding: 5px 10px;
+  text-align: center;
+}
+input[type="number"] {
+  width: 120px;
+  height: 30px;
+  text-align: center;
+  padding: 3px;
+  border-radius: 5px;
+  border: 1px solid #00BFFF;
+  background-color: rgba(255,255,255,0.1); /* semi-transparent */
+  color: #FFF;
+}
+#bilan {
+  margin-top: 20px;
+  background-color: rgba(0,0,50,0.7);
+  padding: 15px;
+  border-radius: 10px;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+}

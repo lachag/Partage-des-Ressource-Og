@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Partage des Resources</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: url('vaisseau.jpg') no-repeat center center fixed;
+  background-size: cover;
+  color: #FFF;
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+h1, h2, h3, h4 { color: #FFD700; }
+table {
+  border-collapse: collapse;
+  margin: 20px auto;
+  background-color: rgba(0,0,50,0.7);
+  color: #FFF;
+  min-width: 600px;
+}
+th, td {
+  border: 1px solid #00BFFF;
+  padding: 5px 10px;
+  text-align: center;
+}
+input[type="number"] {
+  width: 120px;
+  height: 30px;
+  text-align: center;
+  padding: 3px;
+  border-radius: 5px;
+  border: 1px solid #00BFFF;
+  background-color: rgba(255,255,255,0.1);
+  color: #FFF;
+}
+button {
+  padding: 10px 20px;
+  margin: 10px;
+  font-size: 16px;
+  border-radius: 5px;
+  border: none;
+  background-color: #00BFFF;
+  color: #FFF;
+  cursor: pointer;
+}
+button:hover { background-color: #1E90FF; }
+#bilan {
+  margin-top: 20px;
+  background-color: rgba(0,0,50,0.7);
+  padding: 15px;
+  border-radius: 10px;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+}
+ul { text-align: left; }
+.positif { color: #00FF00; }
+.negatif { color: #FF0000; }
+</style>
+</head>
+<body>
+
+<h1>Partage des Ressources</h1>
+<button onclick="ajouterJoueur()">Ajouter joueur</button>
+<button onclick="supprimerJoueur()">Supprimer joueur</button>
+
+<h2>Pertes de vaisseaux</h2>
+<table id="tablePertes"></table>
+
+<h2>Pillage</h2>
+<table id="tablePillage"></table>
+
+<h2>Recyclage & Consommation</h2>
+<table id="tableRecyclage"></table>
+
+<h2>Rentabilité</h2>
+<table id="tableRentabilite"></table>
+
+<h2>Équilibrage</h2>
+<table id="tableEquilibre"></table>
+
+<div id="bilan">
+  <button onclick="copierBilan()">📋 Copier le bilan</button>
+</div>
+
+<script>
+const vaisseaux = [
+  "Chasseur léger","Chasseur lourd","Croiseur","Vaisseau de bataille","Traqueur",
+  "Bombardier","Destructeur","Étoile de la mort","Faucheur","Éclaireur",
+  "Petit transporteur","Grand transporteur","Vaisseau de colonisation","Recycleur","Sonde d'espionnage"
+];
+
+const coutsVaisseaux = [
+  [3000,1000,0],[6000,4000,0],[20000,7000,2000],[45000,15000,0],[30000,40000,15000],
+  [50000,25000,15000],[60000,50000,15000],[5000000,4000000,1000000],[65000,55000,20000],[8000,16000,8000],
+  [2000,2000,0],[6000,6000,0],[10000,20000,10000],[10000,6000,2000],[0,1000,0]
+];
+
+let joueurs = [];
+
+function ajouterJoueur() {
+  let nom = prompt("Nom du joueur ?");
+  if(!nom) return;
+  joueurs.push({nom: nom, vaisseaux: Array(vaisseaux.length).fill(0), pillage: [0,0,0], recyclage: [0,0,0], conso:0, rentabilite:[0,0,0]});
+  afficherTables();
+}
+
+function supprimerJoueur() { joueurs.pop(); afficherTables(); }
+
+function afficherTables() {
+  afficherTablePertes();
+  afficherTablePillage();
+  afficherTableRecyclage();
+  calculerRentabilite();
+  genererBilan();
+}
+
+function afficherTablePertes() {
+  let table = document.getElementById("tablePertes");
+  table.innerHTML = "<tr><th>Vaisseau</th>"+joueurs.map(j=>`<th>${j.nom}</th>`).join("")+"</tr>";
+  vaisseaux.forEach((v,i)=>{
+    let tr=document.createElement("tr");
+    tr.innerHTML=`<td>${v}</td>`+joueurs.map((j,idx)=>`<td><input type="number" value="${j.vaisseaux[i]}" onchange="updateVaisseau(${idx},${i},this.value)"></td>`).join("");
+    table.appendChild(tr);
+  });
+}
+
+function afficherTablePillage() {
+  let table=document.getElementById("tablePillage");
+  table.innerHTML="<tr><th>Ressource</th>"+joueurs.map(j=>`<th>${j.nom}</th>`).join("")+"</tr>";
+  ["Métal","Cristal","Deutérium"].forEach((r,i)=>{
+    let tr=document.createElement("tr");
+    tr.innerHTML=`<td>${r}</td>`+joueurs.map((j,idx)=>`<td><input type="number" value="${j.pillage[i]}" onchange="updatePillage(${idx},${i},this.value)"></td>`).join("");
+    table.appendChild(tr);
+  });
+}
+
+function afficherTableRecyclage() {
+  let table=document.getElementById("tableRecyclage");
+  table.innerHTML="<tr><th>Type</th>"+joueurs.map(j=>`<th>${j.nom}</th>`).join("")+"</tr>";
+  ["Recyclage M","Recyclage C","Recyclage D","Consommation D"].forEach((r,i)=>{
+    let tr=document.createElement("tr");
+    tr.innerHTML=`<td>${r}</td>`+joueurs.map((j,idx)=>{
+      if(i<3) return `<td><input type="number" value="${j.recyclage[i]}" onchange="updateRecyclage(${idx},${i},this.value)"></td>`;
+      else return `<td><input type="number" value="${j.conso}" onchange="updateConso(${idx},this.value)"></td>`;
+    }).join("");
+    table.appendChild(tr);
+  });
+}
+
+function calculerRentabilite() {
+  let tableR=document.getElementById("tableRentabilite");
+  tableR.innerHTML="<tr><th>Ressource</th>"+joueurs.map(j=>`<th>${j.nom}</th>`).join("")+"</tr>";
+  ["M","C","D"].forEach((_,resIdx)=>{
+    let tr=document.createElement("tr");
+    tr.innerHTML=`<td>${["Métal","Cristal","Deutérium"][resIdx]}</td>`+joueurs.map(j=>{
+      let pertes=j.vaisseaux.reduce((acc,val,idx)=>acc+coutsVaisseaux[idx][resIdx]*val,0);
+      let pillage=j.pillage[resIdx]+j.recyclage[resIdx];
+      let conso=(resIdx===2)? j.conso : 0;
+      j.rentabilite[resIdx]=pillage-pertes-conso;
+      let val=j.rentabilite[resIdx];
+      let classe=val>=0?"positif":"negatif";
+      return `<td class="${classe}">${val.toLocaleString('fr-FR')}</td>`;
+    }).join("");
+    tableR.appendChild(tr);
+  });
+
+  let tableE=document.getElementById("tableEquilibre");
+  tableE.innerHTML="<tr><th>Ressource</th>"+joueurs.map(j=>`<th>${j.nom}</th>`).join("")+"</tr>";
+  ["M","C","D"].forEach((_,resIdx)=>{
+    let total=joueurs.reduce((acc,j)=>acc+j.rentabilite[resIdx],0);
+    let moyenne=total/joueurs.length;
+    let tr=document.createElement("tr");
+    tr.innerHTML=`<td>${["Métal","Cristal","Deutérium"][resIdx]}</td>`+
+      joueurs.map(j=>{
+        let val=Math.ceil(j.rentabilite[resIdx]-moyenne);
+        let classe=val>=0?"positif":"negatif";
+        return `<td class="${classe}">${val.toLocaleString('fr-FR')}</td>`;
+      }).join("");
+    tableE.appendChild(tr);
+  });
+}
+
+function genererBilan() {
+  const bilanDiv=document.getElementById("bilan");
+  bilanDiv.innerHTML=`<button onclick="copierBilan()">📋 Copier le bilan</button><h3>Bilan d'équilibrage</h3>`;
+  ["Métal","Cristal","Deutérium"].forEach((ressource,resIdx)=>{
+    bilanDiv.innerHTML+=`<h4>${ressource}</h4>`;
+    let total=joueurs.reduce((acc,j)=>acc+j.rentabilite[resIdx],0);
+    let moyenne=total/joueurs.length;
+    let donneurs=joueurs.map(j=>({nom:j.nom, reste:j.rentabilite[resIdx]-moyenne})).filter(j=>j.reste>0);
+    let receveurs=joueurs.map(j=>({nom:j.nom, reste:j.rentabilite[resIdx]-moyenne})).filter(j=>j.reste<0).map(j=>({nom:j.nom, reste:-j.reste}));
+    let lignes=[];
+    donneurs.forEach(d=>{
+      receveurs.forEach(r=>{
+        if(d.reste>0 && r.reste>0){
+          let transfert=Math.min(d.reste,r.reste);
+          lignes.push(`${d.nom} → ${r.nom} : <span class="${transfert>=0?'positif':'negatif'}">${Math.ceil(transfert).toLocaleString('fr-FR')}</span>`);
+          d.reste-=transfert;
+          r.reste-=transfert;
+        }
+      });
+    });
+    bilanDiv.innerHTML+=lignes.length>0?`<ul><li>${lignes.join("</li><li>")}</li></ul>`:"<p>Pas de transfert nécessaire</p>";
+  });
+}
+
+function copierBilan() {
+  const bilanDiv=document.getElementById("bilan");
+  let texte=bilanDiv.innerText;
+  navigator.clipboard.writeText(texte).then(()=>alert("Bilan copié !")).catch(err=>alert("Erreur lors de la copie : "+err));
+}
+
+// Updates
+function updateVaisseau(idx,vx,val){ joueurs[idx].vaisseaux[vx]=parseInt(val)||0; afficherTables(); }
+function updatePillage(idx,res,val){ joueurs[idx].pillage[res]=parseInt(val)||0; afficherTables(); }
+function updateRecyclage(idx,res,val){ joueurs[idx].recyclage[res]=parseInt(val)||0; afficherTables(); }
+function updateConso(idx,val){ joueurs[idx].conso=parseInt(val)||0; afficherTables(); }
+</script>
+
+</body>
+</html>
